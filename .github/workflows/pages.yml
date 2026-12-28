@@ -1,0 +1,26 @@
+name: Website
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.go.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          # Repository variables (Settings > Secrets and variables > Actions > Variables). None are secret.
+          VITE_WORKER: ${{ vars.VITE_WORKER }}
+          VITE_SITE: ${{ vars.VITE_SITE }}
+          VITE_BASE: ${{ vars.VITE_BASE || '/' }}
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: go
+        uses: actions/deploy-pages@v4
